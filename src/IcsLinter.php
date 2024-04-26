@@ -32,7 +32,7 @@ final class IcsLinter
             }
             if ($upper === 'END:VEVENT') {
                 if ($inEvent) {
-                    $findings = array_merge($findings, $this->checkBasic($event, $startLine, $uids));
+                    $findings = array_merge($findings, $this->validateEvent($event, $startLine, $uids));
                     $inEvent = false;
                     $event = [];
                 }
@@ -89,7 +89,44 @@ final class IcsLinter
         return [$name, $params, $value];
     }
 
-    private function checkBasic(array $props, int $startLine, array &$uids): array
+    private function allDay(array $prop): bool
+    {
+        if (($prop['params']['VALUE'] ?? '') === 'DATE') {
+            return true;
+        }
+        return preg_match('/^[0-9]{8}$/', $prop['value']) === 1;
+    }
+
+    private function parseDate(array $prop, array &$out): ?DateTimeImmutable
+    {
+        $value = $prop['value'];
+        $line = $prop['line'];
+        if ($this->allDay($prop)) {
+            if (!preg_match('/^([0-9]{4})([0-9]{2})([0-9]{2})$/', $value, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
+                $out[] = $this->finding($line, 'error', 'bad_date', 'invalid DATE value ' . $value);
+                return null;
+            }
+            return new DateTimeImmutable($m[1] . '-' . $m[2] . '-' . $m[3] . ' 00:00:00', new DateTimeZone('UTC'));
+        }
+        if (!preg_match('/^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})(Z?)$/', $value, $m)) {
+            $out[] = $this->finding($line, 'error', 'bad_datetime', 'invalid DATE-TIME value ' . $value);
+            return null;
+        }
+        if (!checkdate((int)$m[2], (int)$m[3], (int)$m[1]) || (int)$m[4] > 23 || (int)$m[5] > 59 || (int)$m[6] > 60) {
+            $out[] = $this->finding($line, 'error', 'bad_datetime', 'out-of-range DATE-TIME ' . $value);
+            return null;
+        }
+        $tzName = $prop['params']['TZID'] ?? null;
+        try {
+            $tz = ($m[7] === 'Z' || $tzName === null) ? new DateTimeZone('UTC') : new DateTimeZone($tzName);
+        } catch (Throwable $e) {
+            $out[] = $this->finding($line, 'error', 'bad_tzid', 'unknown TZID ' . $tzName);
+            return null;
+        }
+        return new DateTimeImmutable($m[1] . '-' . $m[2] . '-' . $m[3] . ' ' . $m[4] . ':' . $m[5] . ':' . $m[6], $tz);
+    }
+
+    private function validateEvent(array $props, int $startLine, array &$uids): array
     {
         $out = [];
         $get = [];
@@ -107,6 +144,13 @@ final class IcsLinter
         }
         if (!isset($get['DTSTART'])) {
             $out[] = $this->finding($startLine, 'error', 'missing_dtstart', 'VEVENT has no DTSTART');
+            return $out;
+        }
+        $start = $this->parseDate($get['DTSTART'], $out);
+        $endProp = $get['DTEND'] ?? null;
+        $end = $endProp !== null ? $this->parseDate($endProp, $out) : null;
+        if ($start !== null && $end !== null && $end <= $start) {
+            $out[] = $this->finding($endProp['line'], 'error', 'dtend_not_after', 'DTEND must be after DTSTART');
         }
         return $out;
     }
