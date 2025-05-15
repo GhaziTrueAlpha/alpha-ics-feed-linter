@@ -118,7 +118,14 @@ final class IcsLinter
         }
         $tzName = $prop['params']['TZID'] ?? null;
         try {
-            $tz = ($m[7] === 'Z' || $tzName === null) ? new DateTimeZone('UTC') : new DateTimeZone($tzName);
+            if ($m[7] === 'Z') {
+                $tz = new DateTimeZone('UTC');
+            } elseif ($tzName !== null) {
+                $tz = new DateTimeZone($tzName);
+            } else {
+                $tz = new DateTimeZone('UTC');
+                $out[] = $this->finding($line, 'warning', 'floating_time', 'date-time has no Z or TZID');
+            }
         } catch (Throwable $e) {
             $out[] = $this->finding($line, 'error', 'bad_tzid', 'unknown TZID ' . $tzName);
             return null;
@@ -147,10 +154,22 @@ final class IcsLinter
             return $out;
         }
         $start = $this->parseDate($get['DTSTART'], $out);
+        $duration = $get['DURATION'] ?? null;
         $endProp = $get['DTEND'] ?? null;
+        if ($endProp === null && $duration === null) {
+            $out[] = $this->finding($startLine, 'error', 'missing_dtend', 'VEVENT needs DTEND or DURATION');
+        }
+        if ($duration !== null && !preg_match('/^P(T?[0-9]+[DHMSW])+$/', $duration['value'])) {
+            $out[] = $this->finding($duration['line'], 'error', 'bad_duration', 'invalid DURATION value ' . $duration['value']);
+        }
         $end = $endProp !== null ? $this->parseDate($endProp, $out) : null;
-        if ($start !== null && $end !== null && $end <= $start) {
-            $out[] = $this->finding($endProp['line'], 'error', 'dtend_not_after', 'DTEND must be after DTSTART');
+        if ($start !== null && $end !== null) {
+            if ($end <= $start) {
+                $out[] = $this->finding($endProp['line'], 'error', 'dtend_not_after', 'DTEND must be after DTSTART');
+            }
+            if ($this->allDay($get['DTSTART']) !== $this->allDay($endProp)) {
+                $out[] = $this->finding($endProp['line'], 'error', 'mixed_date_types', 'DTSTART and DTEND mix DATE with DATE-TIME');
+            }
         }
         return $out;
     }
