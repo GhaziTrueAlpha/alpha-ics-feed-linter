@@ -3,3 +3,6 @@
 ## v0.7.0 — 2025-05-27
 - capture Add starter ICS linter test script for clean and broken samples implementation notes in DEVLOG
 
+## v0.9.0 — 2026-01-16
+- record Add option parsing, file existence checks, and summaries to ICS CLI implementation notes in DEVLOG
+
