@@ -23,26 +23,38 @@ final class IcsLinter
         $startLine = 0;
         $uids = [];
         foreach ($lines as [$ln, $line]) {
+            if (trim($line) === '') {
+                continue;
+            }
             $upper = strtoupper(trim($line));
             if ($upper === 'BEGIN:VEVENT') {
+                if ($inEvent) {
+                    $findings[] = $this->finding($ln, 'error', 'nested_event', 'VEVENT started inside another VEVENT');
+                }
                 $inEvent = true;
                 $event = [];
                 $startLine = $ln;
                 continue;
             }
             if ($upper === 'END:VEVENT') {
-                if ($inEvent) {
-                    $findings = array_merge($findings, $this->validateEvent($event, $startLine, $uids));
-                    $inEvent = false;
-                    $event = [];
+                if (!$inEvent) {
+                    $findings[] = $this->finding($ln, 'error', 'stray_end', 'END:VEVENT without matching BEGIN');
+                    continue;
                 }
+                $findings = array_merge($findings, $this->validateEvent($event, $startLine, $uids));
+                $inEvent = false;
+                $event = [];
                 continue;
             }
-            if ($inEvent && trim($line) !== '') {
+            if ($inEvent) {
                 [$name, $params, $value] = $this->parseLine($line);
                 $event[] = ['line' => $ln, 'name' => $name, 'params' => $params, 'value' => $value];
             }
         }
+        if ($inEvent) {
+            $findings[] = $this->finding($startLine, 'error', 'unterminated_event', 'VEVENT was never closed');
+        }
+        usort($findings, fn(array $a, array $b): int => [$a['line'], $a['code'], $a['message']] <=> [$b['line'], $b['code'], $b['message']]);
         return $findings;
     }
 
@@ -138,7 +150,11 @@ final class IcsLinter
         $out = [];
         $get = [];
         foreach ($props as $p) {
-            if (!isset($get[$p['name']])) {
+            if ($p['name'] === '') {
+                $out[] = $this->finding($p['line'], 'error', 'malformed_line', 'property line has no colon separator');
+            } elseif (isset($get[$p['name']])) {
+                $out[] = $this->finding($p['line'], 'error', 'duplicate_property', 'duplicate ' . $p['name'] . ' in VEVENT');
+            } else {
                 $get[$p['name']] = $p;
             }
         }
