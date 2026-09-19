@@ -6,3 +6,6 @@
 ## v0.9.0 — 2026-01-16
 - record Add option parsing, file existence checks, and summaries to ICS CLI implementation notes in DEVLOG
 
+## v0.12.0 — 2026-09-19
+- capture Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
+
