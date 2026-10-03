@@ -9,3 +9,6 @@
 ## v0.12.0 — 2026-09-19
 - capture Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
 
+## v0.13.0 — 2026-10-03
+- summarize Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
+
