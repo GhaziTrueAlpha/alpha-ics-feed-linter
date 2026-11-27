@@ -12,3 +12,6 @@
 ## v0.13.0 — 2026-10-03
 - summarize Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
 
+## v0.16.0 — 2026-11-27
+- tighten Add calendar wrapper and empty-feed checks with matching ICS tests implementation notes in DEVLOG
+
