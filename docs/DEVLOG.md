@@ -15,3 +15,6 @@
 ## v0.16.0 — 2026-11-27
 - tighten Add calendar wrapper and empty-feed checks with matching ICS tests implementation notes in DEVLOG
 
+## v0.17.0 — 2026-12-05
+- outline Add calendar wrapper and empty-feed checks with matching ICS tests implementation notes in DEVLOG
+
