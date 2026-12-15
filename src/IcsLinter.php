@@ -18,15 +18,21 @@ final class IcsLinter
         $text = str_replace(chr(13), chr(10), $text);
         $lines = $this->unfold(explode(chr(10), $text));
         $findings = [];
+        $hasCalendar = false;
         $inEvent = false;
         $event = [];
         $startLine = 0;
+        $events = 0;
         $uids = [];
         foreach ($lines as [$ln, $line]) {
             if (trim($line) === '') {
                 continue;
             }
             $upper = strtoupper(trim($line));
+            if ($upper === 'BEGIN:VCALENDAR') {
+                $hasCalendar = true;
+                continue;
+            }
             if ($upper === 'BEGIN:VEVENT') {
                 if ($inEvent) {
                     $findings[] = $this->finding($ln, 'error', 'nested_event', 'VEVENT started inside another VEVENT');
@@ -41,6 +47,7 @@ final class IcsLinter
                     $findings[] = $this->finding($ln, 'error', 'stray_end', 'END:VEVENT without matching BEGIN');
                     continue;
                 }
+                $events++;
                 $findings = array_merge($findings, $this->validateEvent($event, $startLine, $uids));
                 $inEvent = false;
                 $event = [];
@@ -51,8 +58,14 @@ final class IcsLinter
                 $event[] = ['line' => $ln, 'name' => $name, 'params' => $params, 'value' => $value];
             }
         }
+        if (!$hasCalendar) {
+            $findings[] = $this->finding(1, 'error', 'no_calendar', 'missing BEGIN:VCALENDAR');
+        }
         if ($inEvent) {
             $findings[] = $this->finding($startLine, 'error', 'unterminated_event', 'VEVENT was never closed');
+        }
+        if ($events === 0) {
+            $findings[] = $this->finding(1, 'warning', 'no_events', 'calendar contains no VEVENT blocks');
         }
         usort($findings, fn(array $a, array $b): int => [$a['line'], $a['code'], $a['message']] <=> [$b['line'], $b['code'], $b['message']]);
         return $findings;

@@ -1,18 +1,36 @@
 # ICS Calendar Feed Linter
 
-> Clinic and events teams publish .ics feeds that silently break in calendar clients because of duplicate UIDs, inverted end times, bad timezones, or missing DTEND fields. This PHP 8 CLI unfolds continuation lines, validates every VEVENT, and returns CI-friendly exit codes and JSON reports.
+Clinic and events teams publish .ics feeds that silently break in calendar clients because of duplicate UIDs, inverted end times, bad timezones, or missing DTEND fields. This PHP 8 CLI unfolds continuation lines, validates every VEVENT, and returns CI-friendly exit codes and JSON reports.
 
-**Stack:** PHP
+**Stack:** PHP  
+**Edition:** Public  
+**Maintainer:** Alpha Insiders
 
-**Status:** v0.17.0 development checkpoint (2026-12-05)
+## Features
+- Unfolds RFC 5545 continuation lines and parses property parameters such as TZID and VALUE
+- Validates UIDs, DTSTART, DTEND, DURATION, timezone names, all-day consistency, and event structure
+- Flags floating date-times and malformed or nested calendar blocks with sorted diagnostics
+- Supports clean text or JSON output plus strict mode that fails on warnings
 
-## Recent checkpoints
-- v0.12.0 (2026-09-19): capture Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
-- v0.13.0 (2026-10-03): summarize Add edge-case ICS test suite for zones, folding, and duration syntax implementation notes in DEVLOG
-- v0.14.0 (2026-10-17): Add edge-case ICS test suite for zones, folding, and duration syntax
-- v0.15.0 (2026-11-22): Add JSON report and strict warning failure mode to ICS CLI
-- v0.16.0 (2026-11-27): tighten Add calendar wrapper and empty-feed checks with matching ICS tests implementation notes in DEVLOG
-- v0.17.0 (2026-12-05): outline Add calendar wrapper and empty-feed checks with matching ICS tests implementation notes in DEVLOG
+## Quick start
+```bash
+Run php bin/ics-lint.php samples/clean.ics or php bin/ics-lint.php samples/broken.ics. Add --json for machine-readable findings and --strict to fail on warnings as well as errors. Run the test suite with php tests/run.php.
+```
 
-## Next milestone
-- v1.0.0: Add calendar wrapper and empty-feed checks with matching ICS tests
+## Project layout
+- `CHANGELOG.md`
+- `LICENSE`
+- `README.md`
+- `VERSION`
+- `bin/ics-lint.php`
+- `docs/DEVLOG.md`
+- `samples/broken.ics`
+- `samples/clean.ics`
+- `src/IcsLinter.php`
+- `tests/run.php`
+
+## Versioning
+This repository follows a versioned commit timeline: each commit in the history records a concrete milestone, starting from 0.1.0 up to v1.0.0. See `CHANGELOG.md` for the full release timeline.
+
+## License
+MIT © 2026 Alpha Insiders
